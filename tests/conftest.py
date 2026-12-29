@@ -6,6 +6,7 @@ import re
 
 import pytest
 from openai import OpenAI
+from opentelemetry import trace
 from opentelemetry.context import attach, Context
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.sdk._logs.export import LogRecordExportResult
@@ -80,7 +81,17 @@ def environment():
 
 
 @pytest.fixture
-def exporter_with_custom_span_processor():
+def restore_span_processors(exporter):
+    # The tracer provider is global: a processor left on it would emit every
+    # runtime event again in later tests.
+    active = trace.get_tracer_provider()._active_span_processor
+    processors = active._span_processors
+    yield
+    active._span_processors = processors
+
+
+@pytest.fixture
+def exporter_with_custom_span_processor(restore_span_processors):
     # Clear singleton if existed
     if hasattr(TracerWrapper, "instance"):
         _trace_wrapper_instance = TracerWrapper.instance

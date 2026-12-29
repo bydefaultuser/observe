@@ -488,6 +488,7 @@ def test_a2a_entry_names_are_isolated_between_concurrent_requests(
 
 @pytest.mark.parametrize("outcome", ["return", "error", "cancel"])
 def test_a2a_entry_name_expires_before_detached_work(realtime_events, outcome):
+    pytest.importorskip("a2a")
     from ioa_observe.sdk.decorators import agent
     from ioa_observe.sdk.instrumentations import a2a
 
