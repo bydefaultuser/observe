@@ -317,6 +317,20 @@ def _get_previous_agent_link(session_id: str, entity_name: str) -> tuple:
     )
 
 
+class _UnrecordedSpan(trace.NonRecordingSpan):
+    """Per-call stand-in for a disabled or sampled-out span, readable like a real one."""
+
+    def __init__(self, context):
+        super().__init__(context)
+        self.attributes = {}
+        self.status = trace.Status()
+
+    def set_status(self, status, description=None):
+        if isinstance(status, trace.StatusCode):
+            status = trace.Status(status, description)
+        self.status = status
+
+
 def _setup_span(
     entity_name,
     tlp_span_kind: Optional[ObserveSpanKindValues] = None,
@@ -393,6 +407,8 @@ def _setup_span(
             if application_id_ctx
             else None,
         )
+        if isinstance(span, trace.NonRecordingSpan):
+            span = _UnrecordedSpan(span.get_span_context())
         ctx = trace.set_span_in_context(span)
         if application_id_ctx is not None:
             ctx = set_value("application_id", application_id_ctx, context=ctx)
